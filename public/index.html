@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wave Radio — AI Radio Station</title>
+<meta name="description" content="AI-powered web radio: 8 genres, Lyria music, Gemini host, world news every hour.">
+<meta name="theme-color" content="#09090f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--ac:#1D9E75;--bg:#09090f;--s1:rgba(255,255,255,.04);--s2:rgba(255,255,255,.08);--bd:rgba(255,255,255,.09);--t1:#f1f5f9;--t2:#94a3b8;--t3:#475569}
+html,body{background:var(--bg);color:var(--t1);font-family:'Space Mono',monospace;min-height:100vh;-webkit-font-smoothing:antialiased}
+#app{max-width:600px;margin:0 auto;padding:0 0 40px}
+
+/* Header */
+.hd{display:flex;align-items:center;justify-content:space-between;padding:20px 22px;border-bottom:1px solid var(--bd)}
+.logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:.08em}
+.logo span{color:var(--ac)}
+.tagline{font-size:8px;letter-spacing:.18em;color:var(--t3);margin-top:2px}
+.hd-right{display:flex;align-items:center;gap:10px}
+.live-pill{display:none;align-items:center;gap:5px;font-size:9px;color:#4ade80;letter-spacing:.1em}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+
+/* Genres */
+.genre-bar{display:flex;flex-wrap:wrap;gap:6px;padding:14px 22px;border-bottom:1px solid var(--bd)}
+.gb{padding:5px 12px;border-radius:20px;border:1px solid var(--bd);background:transparent;color:var(--t2);font-family:'Space Mono',monospace;font-size:11px;cursor:pointer;transition:all .15s}
+.gb:hover{background:var(--s1);color:var(--t1)}
+.gb.on{border-color:var(--ac);color:var(--ac);background:rgba(var(--acr),.12)}
+
+/* Visualizer */
+.viz{height:56px;display:flex;align-items:flex-end;gap:2px;padding:0 22px;background:rgba(0,0,0,.25);border-bottom:1px solid rgba(255,255,255,.03)}
+.vb{flex:1;border-radius:2px 2px 0 0;background:var(--ac);opacity:.7;min-height:3px;transition:height .09s ease}
+
+/* Player card */
+.player{margin:18px 22px 0;background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:18px}
+.np-row{display:flex;gap:14px;align-items:center}
+.art-box{width:60px;height:60px;border-radius:10px;background:var(--s2);display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;overflow:hidden}
+.art-box img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.track-info{flex:1;min-width:0}
+.track-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track-sub{font-size:10px;color:var(--t2);margin-top:3px;display:flex;align-items:center;gap:6px;overflow:hidden}
+.track-sub span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-badge{background:rgba(99,102,241,.2);color:#a5b4fc;border:1px solid rgba(99,102,241,.3);border-radius:4px;padding:1px 6px;font-size:8px;letter-spacing:.1em;flex-shrink:0}
+.prog-wrap{margin:10px 0 4px}
+.prog-bar{height:3px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;cursor:pointer}
+.prog-fill{height:100%;background:var(--ac);border-radius:2px;width:0;transition:width .5s linear}
+.ctrl-row{display:flex;align-items:center;gap:7px;margin-top:10px}
+.cb{width:40px;height:40px;border-radius:50%;border:1px solid var(--bd);background:transparent;color:var(--t1);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .15s;outline:none}
+.cb:hover{background:var(--s2)}
+.cb:active{transform:scale(.95)}
+.cb.play{width:52px;height:52px;background:var(--ac);border-color:var(--ac);color:#000;font-size:20px}
+.cb.play:hover{opacity:.88}
+.vol-row{display:flex;align-items:center;gap:7px;margin-left:auto}
+.vol-row span{font-size:11px;color:var(--t2);min-width:24px;text-align:right}
+input[type=range].vol{-webkit-appearance:none;width:72px;height:3px;background:rgba(255,255,255,.12);border-radius:2px;outline:none;cursor:pointer}
+input[type=range].vol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:var(--ac);border-radius:50%;cursor:pointer}
+
+/* Host panel */
+.panel{margin:10px 22px 0;background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:16px}
+.panel-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.panel-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700}
+.host-status{font-size:10px;color:var(--t2);display:flex;align-items:center;gap:5px}
+.sw-wrap{display:inline-flex;align-items:flex-end;gap:2px;height:13px}
+.sw{width:3px;border-radius:1px;background:var(--ac);animation:sw .8s ease-in-out infinite}
+.sw:nth-child(2){animation-delay:.1s}.sw:nth-child(3){animation-delay:.2s}.sw:nth-child(4){animation-delay:.3s}
+@keyframes sw{0%,100%{height:3px}50%{height:12px}}
+.toggle-btns{display:flex;gap:5px;margin-left:auto}
+.tbtn{padding:4px 10px;border-radius:var(--border-radius-md,8px);border:1px solid var(--bd);background:transparent;color:var(--t2);font-family:'Space Mono',monospace;font-size:10px;cursor:pointer;transition:all .15s;outline:none;letter-spacing:.05em}
+.tbtn.on{border-color:var(--ac);color:var(--ac)}
+.host-speech{font-size:12px;color:var(--t2);line-height:1.7;padding-top:10px;border-top:1px solid var(--bd);min-height:46px;font-style:italic}
+.news-item{font-size:11px;color:var(--t2);padding:6px 0;border-bottom:1px solid var(--bd);line-height:1.5;display:flex;gap:7px}
+.news-item:last-child{border-bottom:none}
+.news-dot{width:5px;height:5px;border-radius:50%;background:var(--ac);flex-shrink:0;margin-top:4px}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 22px 0}
+.stat{background:var(--s1);border:1px solid var(--bd);border-radius:10px;padding:10px;text-align:center}
+.stat-v{font-size:18px;font-weight:700;font-family:'Syne',sans-serif;color:var(--t1)}
+.stat-l{font-size:9px;color:var(--t3);margin-top:2px;letter-spacing:.1em}
+
+/* Start screen */
+.start{text-align:center;padding:3rem 22px}
+.start-icon{font-size:56px;color:var(--ac);display:block;margin-bottom:16px}
+.start h1{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;margin-bottom:8px}
+.start p{font-size:13px;color:var(--t2);line-height:1.7;margin-bottom:6px}
+.start-genres{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:20px 0}
+.start-btn{padding:13px 32px;background:var(--ac);color:#000;border:none;border-radius:10px;font-family:'Space Mono',monospace;font-size:13px;font-weight:700;cursor:pointer;letter-spacing:.05em;transition:opacity .15s}
+.start-btn:hover{opacity:.88}
+
+/* Misc */
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin .9s linear infinite;display:inline-block}
+.footer{padding:14px 22px;border-top:1px solid var(--bd);font-size:8px;color:var(--t3);letter-spacing:.12em;margin-top:12px;text-align:center}
+.news-update-btn{font-size:9px;padding:3px 8px;border:1px solid var(--bd);background:transparent;color:var(--t2);border-radius:6px;cursor:pointer;font-family:'Space Mono',monospace;transition:all .15s;margin-left:auto}
+.news-update-btn:hover{border-color:var(--ac);color:var(--ac)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div style="position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;pointer-events:none">
+  <iframe id="ytf" width="1" height="1" frameborder="0" allow="autoplay;encrypted-media"></iframe>
+</div>
+
+<script>
+/* ── Config (API keys live on server) ── */
+const NEWS_INT=3600,BACKSTORY_CHANCE=0.32,N_BARS=32;
+
+/* ── Genres ── */
+const GENRES=[
+  {id:'lofi',    l:'Lo-Fi',     icon:'🌙',col:'#f59e0b',acr:'245,159,11',
+   lp:['Chill lo-fi hip hop 85 BPM warm jazz piano vinyl crackle slow boom-bap drums upright bass. Ralph loops style royalty free. Instrumental only.',
+       'Mellow lo-fi beat Rhodes piano soft brush drums sub bass 78 BPM late night study. Ralph loops. Instrumental only.',
+       'Rainy lo-fi nylon guitar arpeggios soft kick ambient rain 76 BPM. Ralph loops style. Instrumental only.',
+       'Lo-fi jazz muted trumpet vibraphone walking bass vinyl 88 BPM. Ralph loops. Instrumental only.',
+       'Dusty lo-fi chopped jazz MPC drums vinyl crackle 83 BPM nostalgic. Ralph loops. Instrumental only.',
+       'Lo-fi bossa nova acoustic guitar soft congas gentle bass 80 BPM. Instrumental only.'],
+   q:['ralph loops royalty free lofi no copyright','chill lo-fi study beats royalty free no copyright'],
+   names:['Midnight Chill','Late Night Study','Rainy Afternoon','Jazz & Lo-Fi','Dusty Vinyl','Bossa Lo-Fi']},
+  {id:'jazz',    l:'Jazz',      icon:'🎷',col:'#a78bfa',acr:'167,139,250',
+   lp:['Smooth late-night jazz upright bass brushed drums muted trumpet Rhodes piano 108 BPM. Instrumental only.',
+       'Bebop jazz piano trio complex chord changes 145 BPM energetic bebop lines. Instrumental only.',
+       'Cool jazz vibraphone bass drums 95 BPM Miles Davis style late night club. Instrumental only.',
+       'Bossa nova jazz acoustic guitar soft congas flute melody 118 BPM intimate. Instrumental only.',
+       'Swing jazz alto saxophone piano bass snare brushes 128 BPM lively. Instrumental only.',
+       'Jazz fusion electric piano fretless bass jazz drums 112 BPM modern. Instrumental only.'],
+   q:['royalty free smooth jazz no copyright','jazz background music royalty free no copyright'],
+   names:['Night Lounge','Bebop Session','Cool Miles','Bossa Nova','Swing Set','Fusion Flow']},
+  {id:'electronic',l:'Electronic',icon:'⚡',col:'#38bdf8',acr:'56,189,248',
+   lp:['Minimal techno 128 BPM deep pulsing bass hypnotic four-on-floor kick dark swirling synths. Instrumental only.',
+       'Ethereal ambient electronic floating synth pads slow evolving textures no drums 68 BPM. Instrumental only.',
+       'Synthwave arpeggiated lead synth punchy drum machine 118 BPM 80s nostalgia. Instrumental only.',
+       'Deep house warm chord stabs smooth bass line 124 BPM late night underground. Instrumental only.',
+       'Atmospheric drum and bass rolling bass jungle breaks 174 BPM cinematic. Instrumental only.',
+       'Chillwave hazy reverb guitar synths drum machine 90 BPM nostalgic. Instrumental only.'],
+   q:['royalty free electronic ambient no copyright','synthwave royalty free no copyright'],
+   names:['Minimal Pulse','Ambient Space','Synthwave Drive','Deep House','Jungle Breaks','Chillwave']},
+  {id:'hiphop',  l:'Hip-Hop',   icon:'🎤',col:'#f97316',acr:'249,115,22',
+   lp:['Modern trap beat punchy 808 bass crisp hi-hats 93 BPM dark melodic samples. Instrumental only.',
+       'Boom bap hip hop sampled jazz loop vinyl kick snare 92 BPM old school. Instrumental only.',
+       'Melodic hip hop piano keys strings slow 808 85 BPM emotional. Instrumental only.',
+       'West coast g-funk synth bass funk guitar 96 BPM laid back groove. Instrumental only.',
+       'East coast grimy drums sample chop 94 BPM hard-hitting. Instrumental only.',
+       'Lo-fi hip hop with trap hi-hats 808 sub bass melodic 90 BPM. Instrumental only.'],
+   q:['royalty free hip hop instrumental no copyright','trap beats royalty free no copyright'],
+   names:['Trap Midnight','Boom Bap','Melodic 808','West Coast G','East Side','Lo-Fi Trap']},
+  {id:'classical',l:'Classical', icon:'🎻',col:'#e879f9',acr:'232,121,249',
+   lp:['Solo piano peaceful emotional gentle arpeggios C major Satie-inspired meditative. Instrumental only.',
+       'String quartet dramatic emotional 120 BPM Beethoven-inspired powerful. Instrumental only.',
+       'Orchestral cinematic French horn strings timpani rising tension dramatic. Instrumental only.',
+       'Baroque harpsichord counterpoint intricate Bach-inspired fugue. Instrumental only.',
+       'Romantic piano concerto sweeping melody emotional crescendo orchestra. Instrumental only.',
+       'Cello solo melancholic deep resonant minor key expressive. Instrumental only.'],
+   q:['royalty free classical music no copyright piano','classical background music no copyright'],
+   names:['Solo Piano','String Quartet','Orch. Rise','Baroque Suite','Romantic Arc','Cello Lament']},
+  {id:'rock',    l:'Rock',      icon:'🎸',col:'#f43f5e',acr:'244,63,94',
+   lp:['Indie rock guitar-driven energetic drums bass 130 BPM passionate. Instrumental only.',
+       'Alternative rock distorted guitars melodic 120 BPM powerful. Instrumental only.',
+       'Post-rock instrumental build from quiet to massive wall of sound. Instrumental only.',
+       'Garage rock raw fuzzy guitars driving beat 140 BPM raw energy. Instrumental only.',
+       'Math rock intricate guitar patterns odd time signatures technical. Instrumental only.',
+       'Shoegaze dreamy reverb guitars drum machine slow 90 BPM ethereal. Instrumental only.'],
+   q:['royalty free rock instrumental no copyright','indie rock background music royalty free'],
+   names:['Indie Drive','Alt Distortion','Post-Rock','Garage Raw','Math Rock','Dream Haze']},
+  {id:'reggae',  l:'Reggae',    icon:'🌴',col:'#22d3ee',acr:'34,211,238',
+   lp:['Classic roots reggae off-beat skank guitar walking bass 75 BPM laid back warm. Instrumental only.',
+       'Dub reggae deep bass heavy reverb echo delay 70 BPM dark atmospheric. Instrumental only.',
+       'Dancehall riddim electronic drums bass 90 BPM energetic. Instrumental only.',
+       'Reggae fusion jazz trumpet horns 80 BPM sunny. Instrumental only.',
+       'Lovers rock smooth acoustic guitar soft rhythm 72 BPM romantic. Instrumental only.',
+       'One drop rhythm roots reggae slow 68 BPM. Instrumental only.'],
+   q:['royalty free reggae no copyright','reggae background music royalty free'],
+   names:['Roots Riddim','Dub Echo','Dancehall','Reggae Brass','Lovers Rock','One Drop']},
+  {id:'world',   l:'World',     icon:'🌍',col:'#fbbf24',acr:'251,191,36',
+   lp:['Indian classical sitar tabla 108 BPM raga pentatonic. Instrumental only.',
+       'West African djembe polyrhythm percussion ensemble 130 BPM. Instrumental only.',
+       'Celtic folk fiddle bodhran tin whistle flute 120 BPM lively. Instrumental only.',
+       'Flamenco acoustic guitar cajon hand claps 128 BPM passionate. Instrumental only.',
+       'Arabic oud maqam scale modal improvisation ornaments. Instrumental only.',
+       'Latin jazz bossa nova Cuban percussion conga maracas 110 BPM. Instrumental only.'],
+   q:['royalty free world music ethnic no copyright','world music background royalty free'],
+   names:['Raga Flow','Djembe Circle','Celtic Reel','Flamenco Fire','Arabic Oud','Latin Rhythm']},
+];
+
+/* ── State ── */
+const S={
+  started:false,genre:'lofi',playing:false,current:null,
+  queue:[],history:{},hostOn:true,hostMute:false,bsOn:true,
+  hostStatus:'idle',hostTxt:'',newsCD:NEWS_INT,headlines:[],
+  vol:78,played:0,qload:false,usedPrompts:{},error:''
+};
+
+let vizT=null,cdT=null,progT=null,hostSpk=false,audioEl=null;
+
+/* ── Utils ── */
+const g=()=>GENRES.find(x=>x.id===S.genre)||GENRES[0];
+const sa=c=>{document.documentElement.style.setProperty('--ac',c);};
+const $=id=>document.getElementById(id);
+const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const LS={
+  async load(){
+    try{const r=localStorage.getItem('wr-hist');if(r){const p=JSON.parse(r),cut=Date.now()-86400000;S.history=Object.fromEntries(Object.entries(p).filter(([,t])=>t>cut));}}catch{}
+    try{const r=localStorage.getItem('wr-up');if(r)S.usedPrompts=JSON.parse(r);}catch{}
+  },
+  async save(){
+    try{localStorage.setItem('wr-hist',JSON.stringify(S.history));}catch{}
+    try{localStorage.setItem('wr-up',JSON.stringify(S.usedPrompts));}catch{}
+  }
+};
+
+/* ── Prompt picker (no 24h repeat) ── */
+function pickPrompt(gid){
+  const gn=GENRES.find(x=>x.id===gid)||GENRES[0];
+  const used=S.usedPrompts[gid]||[];
+  const avail=gn.lp.map((_,i)=>i).filter(i=>!used.includes(i));
+  if(!avail.length){S.usedPrompts[gid]=[];return{idx:0,txt:gn.lp[0]};}
+  const idx=avail[Math.floor(Math.random()*avail.length)];
+  return{idx,txt:gn.lp[idx]};
+}
+function usePrompt(gid,idx){
+  if(!S.usedPrompts[gid])S.usedPrompts[gid]=[];
+  S.usedPrompts[gid].push(idx);
+  const gn=GENRES.find(x=>x.id===gid)||GENRES[0];
+  if(S.usedPrompts[gid].length>=gn.lp.length)S.usedPrompts[gid]=[];
+}
+
+/* ── Lyria music generation ── */
+async function genLyria(){
+  const gn=g();const{idx,txt}=pickPrompt(gn.id);
+  const id=`ly_${gn.id}_${idx}_${Math.floor(Date.now()/86400000)}`;
+  if(S.history[id])return null;
+  try{
+    const res=await fetch('/api/lyria',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:txt})});
+    if(!res.ok)return null;
+    const d=await res.json();
+    const b64=d.audioBase64;
+    if(!b64)return null;
+    usePrompt(gn.id,idx);
+    return{id,title:gn.names[idx]||'AI Composition',ch:'Lyria AI · Ralph Loops Style',src:'data:audio/mp3;base64,'+b64,type:'lyria',thumb:null};
+  }catch(e){console.error('Lyria:',e);return null;}
+}
+
+/* ── YouTube search ── */
+async function searchYT(query){
+  try{
+    const excl=Object.keys(S.history).join(',');
+    const res=await fetch(`/api/youtube/search?q=${encodeURIComponent(query)}&exclude=${encodeURIComponent(excl)}`);
+    const d=await res.json();
+    if(d.error){console.warn('YT API:',d.error.message||d.error);return[];}
+    return(d.items||[]).filter(i=>!S.history[i.id]).map(i=>({
+      id:i.id.videoId,title:i.snippet.title,ch:i.snippet.channelTitle,
+      thumb:i.snippet.thumbnails?.medium?.url||i.snippet.thumbnails?.default?.url,
+      src:`https://www.youtube.com/embed/${i.id.videoId}?enablejsapi=1&autoplay=1&controls=0&modestbranding=1&playsinline=1&rel=0`,
+      type:'yt'
+    }));
+  }catch(e){console.warn('YT search:',e);return[];}
+}
+
+/* ── Queue building ── */
+async function fillQueue(){
+  if(S.qload)return;
+  S.qload=true;updUI();
+  const gn=g();
+  let tracks=[];
+  for(const q of gn.q){
+    const r=await searchYT(q);
+    tracks=[...tracks,...r.filter(t=>!tracks.find(x=>x.id===t.id))];
+    if(tracks.length>=12)break;
+    await new Promise(r=>setTimeout(r,200));
+  }
+  tracks.sort(()=>Math.random()-0.5);
+  // Mix in Lyria placeholders every 4 tracks
+  const mixed=[];
+  for(let i=0;i<tracks.length;i++){
+    mixed.push(tracks[i]);
+    if((i+1)%4===0)mixed.push({id:`__ly${i}`,type:'ly_ph'});
+  }
+  if(!mixed.length)mixed.push({id:'__ly0',type:'ly_ph'});
+  // Merge, avoid duplicates
+  const existIds=new Set(S.queue.map(t=>t.id));
+  S.queue=[...S.queue,...mixed.filter(t=>!existIds.has(t.id))];
+  S.qload=false;updUI();
+}
+
+/* ── YouTube iframe control ── */
+window.addEventListener('message',e=>{
+  if(!e.data)return;
+  try{
+    const d=typeof e.data==='string'?JSON.parse(e.data):e.data;
+    if(d.event==='onStateChange'){
+      if(d.info===1)setPlay(true);
+      else if(d.info===0)onEnd();
+      else if(d.info===2&&!hostSpk)setPlay(false);
+    }
+  }catch{}
+});
+function sendYT(cmd,args=[]){
+  try{const f=$('ytf');if(f?.contentWindow)f.contentWindow.postMessage(JSON.stringify({event:'command',func:cmd,args}),'*');}catch{}
+}
+
+/* ── Playback ── */
+async function playTrack(t){
+  if(!t)return;
+  S.current=t;S.history[t.id]=Date.now();S.played++;
+  await LS.save();
+  if(audioEl){audioEl.pause();audioEl.src='';}
+  clearInterval(progT);progT=null;const pf=$('pf');if(pf)pf.style.width='0%';
+
+  if(t.type==='lyria'){
+    audioEl=new Audio(t.src);audioEl.volume=S.vol/100;
+    audioEl.onended=onEnd;audioEl.onerror=onEnd;
+    audioEl.ontimeupdate=()=>{
+      const pf2=$('pf');
+      if(pf2&&audioEl.duration)pf2.style.width=(audioEl.currentTime/audioEl.duration*100)+'%';
+    };
+    audioEl.play().then(()=>setPlay(true)).catch(onEnd);
+  }else if(t.type==='yt'){
+    const f=$('ytf');if(!f)return;
+    f.src=t.src;
+    setPlay(true);
+    // Simulate progress since we can't get duration from YouTube iframe easily
+    progT=setInterval(()=>{const pf2=$('pf');if(pf2){const w=parseFloat(pf2.style.width||'0');if(w<99)pf2.style.width=(w+0.05)+'%';}},1000);
+  }
+  updNP();
+  if(t.type!=='ly_ph'&&t.type!=='lyria')triggerBS(t);
+  else if(t.type==='lyria')triggerBS(t);
+  updUI();
+}
+
+async function playNext(){
+  if(!S.queue.length)await fillQueue();
+  if(!S.queue.length){setTimeout(playNext,4000);return;}
+  const nxt=S.queue.shift();
+  if(nxt.type==='ly_ph'){
+    const lt=await genLyria();
+    if(lt)await playTrack(lt);else await playNext();
+  }else{
+    await playTrack(nxt);
+  }
+  if(S.queue.length<4&&!S.qload)fillQueue();
+}
+
+function onEnd(){
+  clearInterval(progT);progT=null;
+  const pf=$('pf');if(pf)pf.style.width='0%';
+  if(!hostSpk)playNext();
+}
+
+function setPlay(v){
+  S.playing=v;
+  const btn=$('pbtn');
+  if(btn)btn.textContent=v?'⏸':'▶';
+  const li=$('live-ind');if(li)li.style.display=v?'flex':'none';
+  if(v)startViz();else stopViz();
+}
+function togglePlay(){
+  if(!S.started)return;
+  if(S.playing){if(audioEl)audioEl.pause();sendYT('pauseVideo');setPlay(false);}
+  else{if(audioEl)audioEl.play();sendYT('playVideo');setPlay(true);}
+}
+function skip(){
+  clearInterval(progT);progT=null;
+  if(audioEl){audioEl.pause();audioEl.src='';}
+  sendYT('stopVideo');setPlay(false);playNext();
+}
+function setVol(v){
+  S.vol=v;if(audioEl)audioEl.volume=v/100;sendYT('setVolume',[v]);
+  const vn=$('vn');if(vn)vn.textContent=v;
+}
+
+/* ── Visualizer ── */
+function startViz(){
+  clearInterval(vizT);
+  vizT=setInterval(()=>document.querySelectorAll('.vb').forEach(b=>b.style.height=(Math.random()*88+10)+'%'),90);
+}
+function stopViz(){clearInterval(vizT);document.querySelectorAll('.vb').forEach(b=>b.style.height='4%');}
+
+/* ── Gemini ── */
+async function callGemini(prompt,tok=250){
+  const res=await fetch('/api/gemini',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({prompt,maxOutputTokens:tok})
+  });
+  if(!res.ok)return'';
+  const d=await res.json();
+  return d.text||'';
+}
+
+/* ── News ── */
+async function fetchNews(){
+  try{
+    const r=await fetch('/api/news');
+    const d=await r.json();
+    if(d.items?.length)return d.items;
+  }catch{}
+  return['World news loading…','International headlines','Global developments'];
+}
+
+/* ── TTS ── */
+function getVoice(){
+  const vs=window.speechSynthesis?.getVoices()||[];
+  return vs.find(v=>['Daniel','Samantha','Karen','Google US English'].some(n=>v.name.includes(n)))||vs.find(v=>v.lang?.startsWith('en'))||vs[0];
+}
+function speak(txt,done){
+  if(!window.speechSynthesis){if(done)done();return;}
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(txt);
+  u.rate=1.05;u.pitch=1;u.volume=S.hostMute?0:1;
+  const v=getVoice();if(v)u.voice=v;
+  u.onend=u.onerror=()=>{hostSpk=false;if(done)done();};
+  hostSpk=true;window.speechSynthesis.speak(u);
+}
+
+/* ── AI Host ── */
+async function triggerNews(){
+  S.headlines=await fetchNews();S.newsCD=NEWS_INT;updUI();
+  if(!S.hostOn)return;
+  const gn=g();S.hostStatus='news';updUI();
+  if(audioEl)audioEl.pause();sendYT('pauseVideo');
+  try{
+    const script=await callGemini(
+      `You are a charismatic radio host on ${gn.l} Radio. Write a 30-second radio news bulletin from these world headlines: ${S.headlines.join(' | ')}. Be warm and professional. End with: "Back to the music on ${gn.l} Radio."`,220);
+    S.hostTxt=script;updUI();
+    speak(script,()=>{S.hostStatus='idle';S.hostTxt='';updUI();if(S.playing){if(audioEl)audioEl.play();sendYT('playVideo');}});
+  }catch{S.hostStatus='idle';updUI();}
+}
+
+async function triggerBS(t){
+  if(!S.hostOn||!S.bsOn||Math.random()>BACKSTORY_CHANCE)return;
+  S.hostStatus='backstory';updUI();
+  try{
+    const s=await callGemini(`Radio host: 2 engaging sentences about the music "${t.title}" by ${t.ch}. Cover style, mood, or instruments used. Keep it conversational and interesting.`,110);
+    S.hostTxt=s;updUI();
+    speak(s,()=>{S.hostStatus='idle';S.hostTxt='';updUI();});
+  }catch{S.hostStatus='idle';}
+}
+
+/* ── Genre change ── */
+function changeGenre(id){
+  S.genre=id;
+  const gn=GENRES.find(x=>x.id===id)||GENRES[0];
+  sa(gn.col);
+  document.documentElement.style.setProperty('--acr',gn.acr);
+  document.querySelectorAll('.gb').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+  if(audioEl){audioEl.pause();audioEl.src='';}
+  sendYT('stopVideo');setPlay(false);S.queue=[];
+  clearInterval(progT);progT=null;
+  const pf=$('pf');if(pf)pf.style.width='0%';
+  fillQueue().then(()=>playNext());
+  if(S.hostOn){
+    callGemini(`Radio host: One enthusiastic sentence announcing you're now playing ${gn.l} music on Wave Radio.`,50)
+      .then(s=>{S.hostTxt=s;updUI();speak(s,()=>{S.hostTxt='';updUI();});}).catch(()=>{});
+  }
+}
+
+/* ── DOM updates ── */
+function updNP(){
+  const t=S.current;if(!t)return;
+  const tEl=$('np-t'),cEl=$('np-c'),aEl=$('np-art');
+  if(tEl)tEl.textContent=t.title;
+  if(cEl)cEl.textContent=t.ch;
+  if(aEl){
+    if(t.thumb)aEl.innerHTML=`<img src="${t.thumb}" alt="${t.title}" loading="lazy">`;
+    else aEl.textContent=g().icon;
+  }
+}
+function updUI(){
+  const hs=$('hs');
+  if(hs&&S.hostStatus!=='idle')hs.innerHTML=`<span class="sw-wrap"><span class="sw"></span><span class="sw"></span><span class="sw"></span><span class="sw"></span></span> ${S.hostStatus==='news'?'reading news':'track backstory'}`;
+  else if(hs)hs.innerHTML='';
+  const ht=$('ht');
+  if(ht)ht.innerHTML=S.hostTxt||`<span style="font-style:normal;font-size:11px">Next news in <b id="news-cd" style="color:var(--t1)">${fmtT(S.newsCD)}</b></span>`;
+  const nw=$('nw');
+  if(nw&&S.headlines.length)nw.innerHTML=S.headlines.map(h=>`<div class="news-item"><span class="news-dot"></span>${h}</div>`).join('');
+  const pv=$('pv'),qv=$('qv'),hv=$('hv'),nv=$('nv');
+  if(pv)pv.textContent=S.played;
+  if(qv)qv.textContent=S.queue.length;
+  if(hv)hv.textContent=Object.keys(S.history).length;
+  if(nv)nv.textContent=fmtT(S.newsCD);
+  if(S.qload){const ql=$('ql');if(ql)ql.style.display='inline';}
+  else{const ql=$('ql');if(ql)ql.style.display='none';}
+}
+
+/* ── Start ── */
+async function start(){
+  S.started=true;render();await LS.load();
+  const gn=g();sa(gn.col);
+  document.documentElement.style.setProperty('--acr',gn.acr);
+  await fillQueue();
+  if(S.hostOn){
+    S.hostStatus='intro';
+    const intro=await callGemini(
+      `Radio host for ${gn.l} Radio: 10-second energetic welcome. Mention non-stop music, world news every hour, AI-generated tracks mixed in. End "Let's go!"`,70)
+      .catch(()=>`Welcome to ${gn.l} Radio! Non-stop music, world news every hour, and AI-generated tracks. Let's go!`);
+    S.hostTxt=intro;updUI();
+    speak(intro,()=>{S.hostStatus='idle';S.hostTxt='';updUI();playNext();});
+  }else{playNext();}
+  fetchNews().then(h=>{S.headlines=h;updUI();});
+  clearInterval(cdT);
+  cdT=setInterval(()=>{
+    S.newsCD--;
+    const el=$('news-cd');if(el)el.textContent=fmtT(S.newsCD);
+    const nv=$('nv');if(nv)nv.textContent=fmtT(S.newsCD);
+    if(S.newsCD<=0)triggerNews();
+  },1000);
+}
+
+/* ── Render ── */
+function render(){
+  const root=$('app');if(!root)return;
+  if(!S.started){
+    root.innerHTML=`
+<div class="start">
+  <div class="start-icon">📻</div>
+  <h1>Wave Radio</h1>
+  <p>AI-powered web radio station · 8 genres · Ralph Loops style · 24h no-repeat</p>
+  <p>Lyria AI composes original royalty-free music. Gemini hosts your show.<br>World news delivered every hour by your AI host.</p>
+  <div class="start-genres">
+    ${GENRES.map(gn=>`<button class="gb${gn.id===S.genre?' on':''}" data-id="${gn.id}" onclick="changeGenre('${gn.id}')">${gn.icon} ${gn.l}</button>`).join('')}
+  </div>
+  <button class="start-btn" onclick="start()">📡 Start Broadcasting</button>
+</div>`;
+    return;
+  }
+  const gn=g(),t=S.current;
+  root.innerHTML=`
+<div id="station">
+  <div class="hd">
+    <div>
+      <div class="logo"><span>WAVE</span> RADIO</div>
+      <div class="tagline">AI RADIO STATION</div>
+    </div>
+    <div class="hd-right">
+      <span class="live-pill" id="live-ind"><span class="live-dot"></span> LIVE</span>
+      <span id="ql" style="display:none;font-size:9px;color:var(--t3)"><span class="spin">⟳</span> loading</span>
+    </div>
+  </div>
+
+  <div class="genre-bar">
+    ${GENRES.map(gn2=>`<button class="gb${gn2.id===S.genre?' on':''}" data-id="${gn2.id}" onclick="changeGenre('${gn2.id}')">${gn2.icon} ${gn2.l}</button>`).join('')}
+  </div>
+
+  <div class="viz">${Array(N_BARS).fill(0).map(()=>'<div class="vb" style="height:4%"></div>').join('')}</div>
+
+  <div class="player">
+    <div class="np-row">
+      <div class="art-box" id="np-art">${t?t.icon||gn.icon:gn.icon}</div>
+      <div class="track-info">
+        <div class="track-title" id="np-t">${t?t.title:'Loading first track…'}</div>
+        <div class="track-sub">
+          <span id="np-c">${t?t.ch:''}</span>
+          ${t?'<span class="ai-badge">AI</span>':''}
+        </div>
+      </div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-bar"><div class="prog-fill" id="pf"></div></div>
+    </div>
+    <div class="ctrl-row">
+      <button class="cb" onclick="skip()" title="Previous / restart" aria-label="Previous">⏮</button>
+      <button class="cb play" id="pbtn" onclick="togglePlay()" aria-label="Play pause">▶</button>
+      <button class="cb" onclick="skip()" title="Skip track" aria-label="Skip">⏭</button>
+      <div class="vol-row">
+        <span>🔊</span>
+        <input type="range" class="vol" min="0" max="100" value="${S.vol}" step="1" aria-label="Volume" oninput="setVol(+this.value)">
+        <span id="vn">${S.vol}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-hd">
+      <span style="font-size:18px">🤖</span>
+      <span class="panel-title">AI Host</span>
+      <span class="host-status" id="hs"></span>
+      <div class="toggle-btns">
+        <button class="tbtn${S.hostOn?' on':''}" onclick="S.hostOn=!S.hostOn;this.classList.toggle('on',S.hostOn)">host ${S.hostOn?'on':'off'}</button>
+        <button class="tbtn${S.hostMute?' on':''}" onclick="S.hostMute=!S.hostMute;this.classList.toggle('on',S.hostMute)">${S.hostMute?'unmute':'mute'}</button>
+        <button class="tbtn${S.bsOn?' on':''}" onclick="S.bsOn=!S.bsOn;this.classList.toggle('on',S.bsOn)">backstory</button>
+      </div>
+    </div>
+    <div class="host-speech" id="ht"><span style="font-style:normal;font-size:11px">Next news in <b id="news-cd" style="color:var(--t1)">${fmtT(S.newsCD)}</b></span></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-hd">
+      <span style="font-size:16px">📰</span>
+      <span class="panel-title">World News</span>
+      <button class="news-update-btn" onclick="triggerNews()">update now</button>
+    </div>
+    <div id="nw">${S.headlines.length?S.headlines.map(h=>`<div class="news-item"><span class="news-dot"></span>${h}</div>`).join(''):'<div style="font-size:11px;color:var(--t3)"><span class="spin">⟳</span> Fetching world headlines…</div>'}</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-v" id="pv">${S.played}</div><div class="stat-l">PLAYED</div></div>
+    <div class="stat"><div class="stat-v" id="qv">${S.queue.length}</div><div class="stat-l">QUEUED</div></div>
+    <div class="stat"><div class="stat-v" id="hv">${Object.keys(S.history).length}</div><div class="stat-l">24H HIST</div></div>
+    <div class="stat"><div class="stat-v" id="nv">${fmtT(S.newsCD)}</div><div class="stat-l">NEXT NEWS</div></div>
+  </div>
+
+  <div class="footer">WAVE RADIO · LYRIA AI · GEMINI HOST · GOOGLE NEWS · SPACE=PLAY · ARROW=SKIP</div>
+</div>`;
+
+  if(S.playing)setPlay(true);
+  if(t)updNP();
+}
+
+/* ── Keyboard shortcuts ── */
+document.addEventListener('keydown',e=>{
+  if(!S.started)return;
+  const tag=document.activeElement?.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA')return;
+  if(e.code==='Space'){e.preventDefault();togglePlay();}
+  if(e.code==='ArrowRight')skip();
+});
+
+/* ── Init ── */
+if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>{};
+render();
+</script>
+</body>
+</html>
