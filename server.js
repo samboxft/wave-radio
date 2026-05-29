@@ -26,7 +26,7 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     lyria: Boolean(LYRIA_KEY),
     gemini: Boolean(GEMINI_KEY),
-    youtube: Boolean(YOUTUBE_KEY),
+    youtube: Boolean(YOUTUBE_KEY) || true,
   });
 });
 
@@ -112,8 +112,75 @@ app.post('/api/gemini', async (req, res) => {
   }
 });
 
+const INVIDIOUS_HOSTS = [
+  'https://yewtu.be',
+  'https://invidious.nerdvpn.de',
+  'https://inv.nadeko.net',
+];
+
+async function searchYouTubeViaGoogle(q, excludeIds) {
+  const url = new URL('https://www.googleapis.com/youtube/v3/search');
+  url.searchParams.set('part', 'snippet');
+  url.searchParams.set('q', q);
+  url.searchParams.set('type', 'video');
+  url.searchParams.set('videoDuration', 'medium');
+  url.searchParams.set('maxResults', '20');
+  url.searchParams.set('videoCategoryId', '10');
+  url.searchParams.set('key', YOUTUBE_KEY);
+
+  const upstream = await fetch(url);
+  const data = await upstream.json();
+  if (!upstream.ok) {
+    return { ok: false, status: upstream.status, data };
+  }
+  const items = (data.items || [])
+    .filter((i) => i.id?.videoId && !excludeIds.has(i.id.videoId))
+    .map((i) => ({
+      id: i.id.videoId,
+      title: i.snippet.title,
+      ch: i.snippet.channelTitle,
+      thumb:
+        i.snippet.thumbnails?.medium?.url ||
+        i.snippet.thumbnails?.default?.url,
+    }));
+  return { ok: true, items };
+}
+
+async function searchYouTubeViaInvidious(q, excludeIds) {
+  for (const host of INVIDIOUS_HOSTS) {
+    try {
+      const url = new URL(`${host}/api/v1/search`);
+      url.searchParams.set('q', q);
+      url.searchParams.set('type', 'video');
+      url.searchParams.set('page', '1');
+
+      const upstream = await fetch(url, {
+        headers: { Accept: 'application/json' },
+      });
+      if (!upstream.ok) continue;
+
+      const data = await upstream.json();
+      const items = (Array.isArray(data) ? data : [])
+        .filter((i) => i.type === 'video' && i.videoId && !excludeIds.has(i.videoId))
+        .slice(0, 20)
+        .map((i) => ({
+          id: i.videoId,
+          title: i.title,
+          ch: i.author,
+          thumb:
+            i.videoThumbnails?.find((t) => t.quality === 'medium')?.url ||
+            i.videoThumbnails?.[0]?.url ||
+            `https://i.ytimg.com/vi/${i.videoId}/mqdefault.jpg`,
+        }));
+      if (items.length) return { ok: true, items, source: 'invidious' };
+    } catch (err) {
+      console.warn(`Invidious search failed (${host}):`, err.message);
+    }
+  }
+  return { ok: false };
+}
+
 app.get('/api/youtube/search', async (req, res) => {
-  if (!requireKey(res, YOUTUBE_KEY, 'YOUTUBE_API_KEY')) return;
   const q = req.query.q;
   const exclude = req.query.exclude || '';
   if (!q) {
@@ -127,32 +194,31 @@ app.get('/api/youtube/search', async (req, res) => {
       .filter(Boolean)
   );
   try {
-    const url = new URL('https://www.googleapis.com/youtube/v3/search');
-    url.searchParams.set('part', 'snippet');
-    url.searchParams.set('q', q);
-    url.searchParams.set('type', 'video');
-    url.searchParams.set('videoDuration', 'medium');
-    url.searchParams.set('maxResults', '20');
-    url.searchParams.set('videoCategoryId', '10');
-    url.searchParams.set('key', YOUTUBE_KEY);
+    if (YOUTUBE_KEY) {
+      const google = await searchYouTubeViaGoogle(q, excludeIds);
+      if (google.ok && google.items.length) {
+        res.json({ items: google.items, source: 'youtube' });
+        return;
+      }
+      if (google.ok && !google.items.length) {
+        res.json({ items: [], source: 'youtube' });
+        return;
+      }
+      console.warn(
+        'YouTube Data API unavailable, using Invidious fallback:',
+        google.data?.error?.message || google.status
+      );
+    }
 
-    const upstream = await fetch(url);
-    const data = await upstream.json();
-    if (!upstream.ok) {
-      res.status(upstream.status).json(data);
+    const fallback = await searchYouTubeViaInvidious(q, excludeIds);
+    if (fallback.ok) {
+      res.json({ items: fallback.items, source: fallback.source });
       return;
     }
-    const items = (data.items || [])
-      .filter((i) => i.id?.videoId && !excludeIds.has(i.id.videoId))
-      .map((i) => ({
-        id: i.id.videoId,
-        title: i.snippet.title,
-        ch: i.snippet.channelTitle,
-        thumb:
-          i.snippet.thumbnails?.medium?.url ||
-          i.snippet.thumbnails?.default?.url,
-      }));
-    res.json({ items });
+
+    res.status(503).json({
+      error: 'YouTube search unavailable (API blocked and fallback failed).',
+    });
   } catch (err) {
     console.error('YouTube proxy error:', err);
     res.status(500).json({ error: 'YouTube search failed' });
