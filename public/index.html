@@ -251,9 +251,9 @@ async function searchYT(query){
     const d=await res.json();
     if(d.error){console.warn('YT API:',d.error.message||d.error);return[];}
     return(d.items||[]).filter(i=>!S.history[i.id]).map(i=>({
-      id:i.id.videoId,title:i.snippet.title,ch:i.snippet.channelTitle,
-      thumb:i.snippet.thumbnails?.medium?.url||i.snippet.thumbnails?.default?.url,
-      src:`https://www.youtube.com/embed/${i.id.videoId}?enablejsapi=1&autoplay=1&controls=0&modestbranding=1&playsinline=1&rel=0`,
+      id:i.id,title:i.title,ch:i.ch,
+      thumb:i.thumb,
+      src:`https://www.youtube.com/embed/${i.id}?enablejsapi=1&autoplay=1&controls=0&modestbranding=1&playsinline=1&rel=0`,
       type:'yt'
     }));
   }catch(e){console.warn('YT search:',e);return[];}
@@ -617,9 +617,20 @@ document.addEventListener('keydown',e=>{
   if(e.code==='ArrowRight')skip();
 });
 
+/* ── API status ── */
+async function checkAPI(){
+  try{
+    const h=await fetch('/api/health').then(r=>r.json());
+    if(!h.ok||!h.lyria||!h.gemini||!h.youtube){
+      console.warn('Wave Radio: some APIs are not configured on the server.',h);
+    }
+  }catch(e){console.warn('Wave Radio: cannot reach API.',e);}
+}
+
 /* ── Init ── */
 if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=()=>{};
 render();
+checkAPI();
 </script>
 </body>
 </html>
